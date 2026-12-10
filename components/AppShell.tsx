@@ -18,6 +18,8 @@ import Menu from "@mui/material/Menu";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import Divider from "@mui/material/Divider";
 import Avatar from "@mui/material/Avatar";
+import Snackbar from "@mui/material/Snackbar";
+import Alert from "@mui/material/Alert";
 import DashboardIcon from "@mui/icons-material/SpaceDashboard";
 import GroupsIcon from "@mui/icons-material/Groups";
 import ConfirmationNumberIcon from "@mui/icons-material/ConfirmationNumber";
@@ -43,7 +45,8 @@ import { useCreateTicketMutation } from "@/store/api/ticketsApi";
 import { useGetNotificationsQuery, useMarkNotificationsReadMutation } from "@/store/api/notificationsApi";
 import { useAppContext } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
-import type { CreateTicketInput, NotificationItem, ProjectIndexRow } from "@/lib/types";
+import type { CreateTicketInput, GitReposResult, NotificationItem, ProjectIndexRow } from "@/lib/types";
+import { emitGitReposNotice, PROJECT_REPOS_EVENT } from "@/lib/types";
 
 const WINE_RED = "#A4243B";
 
@@ -240,6 +243,15 @@ function ProjectQuickActions() {
   const [showNewProduct, setShowNewProduct] = useState(false);
   const [createError, setCreateError] = useState("");
   const [showTicketForm, setShowTicketForm] = useState(false);
+  // Gitea repo-provisioning notice. Lives here (not in the create form, which
+  // unmounts on redirect) so it survives the push to the new project page.
+  const [gitNotice, setGitNotice] = useState<GitReposResult | null>(null);
+  useEffect(() => {
+    const onNotice = (e: Event) => setGitNotice((e as CustomEvent<GitReposResult>).detail);
+    window.addEventListener(PROJECT_REPOS_EVENT, onNotice);
+    return () => window.removeEventListener(PROJECT_REPOS_EVENT, onNotice);
+  }, []);
+  const gitNoticeOk = !!gitNotice && gitNotice.reachable && gitNotice.failed.length === 0;
 
   const { data: projectsData } = useGetProjectsQuery();
   const projects: ProjectIndexRow[] = useMemo(() => projectsData ?? [], [projectsData]);
@@ -260,6 +272,7 @@ function ProjectQuickActions() {
       // other view of it refetch — the explicit loadProjects() call this
       // replaced only refreshed this one component's copy.
       const project = await createProjectMutation(payload).unwrap();
+      emitGitReposNotice(project.gitRepos);
       setShowNewProject(false);
       setShowNewProduct(false);
       router.push(`/projects/${project.id}`);
@@ -348,6 +361,26 @@ function ProjectQuickActions() {
       {showTicketForm && roleCan(role, "raiseTicket") && (
         <TicketForm projects={projectOptions} busy={ticketBusy} onClose={() => setShowTicketForm(false)} onSubmit={raiseTicket} />
       )}
+      {/* Gitea repo-provisioning result after a project is created. Success
+          auto-hides; a problem (some repos failed / Gitea unreachable) stays
+          until dismissed so "project created, repos not" isn't missed. */}
+      <Snackbar
+        open={!!gitNotice}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+        autoHideDuration={gitNoticeOk ? 6000 : null}
+        onClose={(_e, reason) => { if (reason !== "clickaway") setGitNotice(null); }}
+      >
+        {gitNotice ? (
+          <Alert
+            severity={gitNoticeOk ? "success" : "warning"}
+            variant="filled"
+            onClose={() => setGitNotice(null)}
+            sx={{ maxWidth: 520 }}
+          >
+            {gitNotice.message}
+          </Alert>
+        ) : undefined}
+      </Snackbar>
     </>
   );
 }

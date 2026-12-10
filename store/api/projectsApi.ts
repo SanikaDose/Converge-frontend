@@ -1,9 +1,13 @@
 import { baseApi } from './baseApi';
 import { apiRoutes, routePath } from '@/constants/apiRoutes';
 import type {
-  Achievement, ChecklistItem, CreateProjectInput, Priority, ProjectDetailData, ProjectIndexRow,
+  Achievement, ChecklistItem, CreateProjectInput, GitReposResult, Priority, ProjectDetailData, ProjectIndexRow,
   ProjectType, ProjectWithLiveStats, TaskStatus, UpdateProjectPatch, WeekDay,
 } from '@/lib/types';
+
+/** POST /projects returns the created project plus the Gitea repo-provisioning
+ *  outcome, so the UI can report created / failed / "Gitea unreachable". */
+export type CreateProjectResult = ProjectDetailData & { gitRepos?: GitReposResult };
 
 /** One row of the dashboard's Upcoming/Overdue deadlines widget. */
 export interface DashboardDeadline {
@@ -100,7 +104,7 @@ export const projectsApi = baseApi.injectEndpoints({
       providesTags: ['Projects'],
     }),
 
-    createProject: builder.mutation<ProjectDetailData, CreateProjectInput>({
+    createProject: builder.mutation<CreateProjectResult, CreateProjectInput>({
       query: (body) => ({
         url: routePath(apiRoutes.projects.root, apiRoutes.projects.create),
         method: 'POST',

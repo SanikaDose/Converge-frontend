@@ -57,6 +57,7 @@ import {
   useDeleteTemplateTaskMutation,
 } from "@/store/api/projectTemplatesApi";
 import type { PhaseDiscipline, PhaseTemplateItem, ProjectTemplateSummary, TaskTemplateItem } from "@/lib/types";
+import { emitGitReposNotice } from "@/lib/types";
 
 function errText(err: unknown, fallback: string): string {
   const msg = (err as { data?: { message?: string | string[] } })?.data?.message;
@@ -790,6 +791,7 @@ export function TemplateManager() {
     setCreateErr("");
     try {
       const project = await createProject(payload).unwrap();
+      emitGitReposNotice(project.gitRepos);
       setUseOpen(false);
       router.push(`/projects/${project.id}`);
     } catch (e) { setCreateErr(errText(e, "Could not create the project.")); }

@@ -348,6 +348,8 @@ export type WeekDay = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface ProjectMeta {
   name: string;
+  /** Short project code used to name the Gitea repos, e.g. "VI53". */
+  code?: string | null;
   type: ProjectType;
   customer: string;
   location: string | null;
@@ -422,8 +424,30 @@ export interface ProjectWithLiveStats extends ProjectIndexRow {
   phases?: LivePhaseRow[];
 }
 
+/** Result of auto-provisioning a new project's Gitea repos (see GiteaService). */
+export interface GitReposResult {
+  configured: boolean;
+  reachable: boolean;
+  created: string[];
+  failed: { name: string; reason: string }[];
+  message: string;
+}
+
+/** Window event carrying a GitReposResult from a create call to the AppShell
+ *  Snackbar — AppShell stays mounted across the post-create redirect, so the
+ *  notice survives navigation to the new project page. */
+export const PROJECT_REPOS_EVENT = "converge:project-repos";
+
+/** Fire the repo-provisioning notice (no-op server-side or without a result). */
+export function emitGitReposNotice(result: GitReposResult | undefined): void {
+  if (!result || typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent<GitReposResult>(PROJECT_REPOS_EVENT, { detail: result }));
+}
+
 export interface CreateProjectInput {
   name: string;
+  /** Project code for repo naming (e.g. "VI53"); letters, digits, hyphens. */
+  code: string;
   type: ProjectType;
   /** Which named template to build from; omitted means the default. */
   templateId?: string;

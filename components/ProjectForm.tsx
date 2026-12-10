@@ -48,6 +48,8 @@ const ALL_WEEKDAYS: WeekDay[] = [1, 2, 3, 4, 5, 6, 0];
 
 export interface ProjectFormPayload {
   name: string;
+  /** Project code for Gitea repo naming (e.g. "VI53"). */
+  code: string;
   type: ProjectType;
   disciplines: PhaseDiscipline[];
   financialYear: string;
@@ -101,6 +103,7 @@ export function ProjectForm({
 }) {
   const { employeeById, employees } = useOrgContext();
   const [name, setName] = useState(initial?.name || "");
+  const [code, setCode] = useState(initial?.code || "");
   const [type, setType] = useState<ProjectType>(initial?.type || defaults?.type || "Product");
   // Disciplines drive which phases are generated — only meaningful when
   // creating (an existing project's phases already exist). Defaults to all
@@ -209,9 +212,12 @@ export function ProjectForm({
   // On creation, require the full set: name, customer, location, project lead,
   // and valid dates. Editing an existing project keeps its looser rules (a
   // legacy project may have no owner/location yet).
+  // Project code becomes part of a Gitea repo name, so restrict it to repo-safe
+  // characters; required when creating (it drives repo provisioning).
+  const codeInvalid = !!code.trim() && !/^[A-Za-z0-9-]+$/.test(code.trim());
   const canSubmit =
-    !!name.trim() && !!customer.trim() && !!startDate && !!endDate && !endBeforeStart &&
-    (!!initial || (!!location.trim() && !!owner));
+    !!name.trim() && !!customer.trim() && !!startDate && !!endDate && !endBeforeStart && !codeInvalid &&
+    (!!initial || (!!location.trim() && !!owner && !!code.trim()));
 
   // Field labels follow what's being created: a Product form reads "Product
   // name / lead / start", a Solution ("New project") reads "Project …".
@@ -286,6 +292,18 @@ export function ProjectForm({
           disabled={readOnly}
           onChange={(e) => setName(e.target.value)}
           placeholder={type === "Product" ? "e.g. Bin Inspection AI Vision System" : "e.g. TE Connectivity — Robotic Connector Inspection Cell"} />
+
+        <TextField
+          label="Project code"
+          fullWidth
+          value={code}
+          disabled={readOnly}
+          onChange={(e) => setCode(e.target.value)}
+          error={codeInvalid}
+          helperText={codeInvalid
+            ? "Letters, digits and hyphens only."
+            : "Used to name the Gitea repositories, e.g. VI53 → P-VI53-SW-…-Frontend."}
+          placeholder="e.g. VI53" />
 
         <TextField
           select
@@ -533,6 +551,7 @@ export function ProjectForm({
             onClick={() =>
               onSubmit({
                 name: name.trim(),
+                code: code.trim(),
                 type,
                 disciplines,
                 financialYear,

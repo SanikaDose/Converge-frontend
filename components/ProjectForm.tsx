@@ -302,8 +302,8 @@ export function ProjectForm({
           error={codeInvalid}
           helperText={codeInvalid
             ? "Letters, digits and hyphens only."
-            : "Used to name the Gitea repositories, e.g. VI53 → P-VI53-SW-…-Frontend."}
-          placeholder="e.g. VI53" />
+            : "Used to name the Gitea repositories — enter VI53 or P-VI53 → P-VI53-SW-…-Frontend."}
+          placeholder="e.g. VI53 or P-VI53" />
 
         <TextField
           select

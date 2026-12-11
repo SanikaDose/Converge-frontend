@@ -472,12 +472,12 @@ export function ProjectDetail({ projectId, actor, onBack, initialTaskId = null }
             {/* Gitea repositories for this project — opens a menu of links that
                 redirect to each repo in Gitea. Hidden when the project has no
                 code / Gitea isn't configured (no repos to show). */}
-            {detail.meta.repos && detail.meta.repos.length > 0 && (
+            {detail.meta.code && (
               <>
                 <Tooltip title="Gitea repositories">
                   <Chip
                     icon={<SourceOutlinedIcon />}
-                    label={`Repos (${detail.meta.repos.length})`}
+                    label={repoStatus ? `Repos (${repoStatus.length})` : "Repos"}
                     size="small"
                     variant="outlined"
                     onClick={(e) => setRepoAnchor(e.currentTarget)}
@@ -494,41 +494,30 @@ export function ProjectDetail({ projectId, actor, onBack, initialTaskId = null }
                   {repoStatusLoading && (
                     <MenuItem disabled sx={{ gap: 1, opacity: "1 !important" }}>
                       <CircularProgress size={14} />
-                      <Typography variant="body2" color="text.secondary">Checking Gitea…</Typography>
+                      <Typography variant="body2" color="text.secondary">Searching Gitea…</Typography>
                     </MenuItem>
                   )}
-                  {detail.meta.repos.map((r) => {
-                    const st = repoStatus?.find((s) => s.name === r.name);
-                    const exists = st?.exists;
-                    const statusIcon = exists === true
-                      ? <CheckCircleIcon color="success" fontSize="small" />
-                      : exists === false
-                        ? <ErrorOutlineIcon color="warning" fontSize="small" />
-                        : <SourceOutlinedIcon fontSize="small" sx={{ opacity: 0.7 }} />;
-                    const statusText = exists === true ? "In Gitea" : exists === false ? "Not created in Gitea" : st ? "Status unknown" : "";
-                    return (
-                      <MenuItem
-                        key={r.name}
-                        component="a"
-                        href={r.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => setRepoAnchor(null)}
-                        sx={{ gap: 1 }}
-                      >
-                        <ListItemIcon sx={{ minWidth: "auto !important" }}>{statusIcon}</ListItemIcon>
-                        <Box sx={{ display: "flex", flexDirection: "column", mr: 3 }}>
-                          <Typography variant="body2">{r.name}</Typography>
-                          {statusText && (
-                            <Typography variant="caption" sx={{ color: exists === true ? "success.main" : exists === false ? "warning.main" : "text.secondary" }}>
-                              {statusText}
-                            </Typography>
-                          )}
-                        </Box>
-                        <OpenInNewIcon fontSize="small" sx={{ ml: "auto", opacity: 0.5 }} />
-                      </MenuItem>
-                    );
-                  })}
+                  {!repoStatusLoading && repoStatus && repoStatus.length === 0 && (
+                    <MenuItem disabled sx={{ gap: 1, opacity: "1 !important" }}>
+                      <ErrorOutlineIcon color="warning" fontSize="small" />
+                      <Typography variant="body2" color="text.secondary">No repos found in Gitea for code “{detail.meta.code}”.</Typography>
+                    </MenuItem>
+                  )}
+                  {(repoStatus ?? []).map((r) => (
+                    <MenuItem
+                      key={r.name}
+                      component="a"
+                      href={r.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setRepoAnchor(null)}
+                      sx={{ gap: 1 }}
+                    >
+                      <ListItemIcon sx={{ minWidth: "auto !important" }}><CheckCircleIcon color="success" fontSize="small" /></ListItemIcon>
+                      <Box sx={{ mr: 3 }}><Typography variant="body2">{r.name}</Typography></Box>
+                      <OpenInNewIcon fontSize="small" sx={{ ml: "auto", opacity: 0.5 }} />
+                    </MenuItem>
+                  ))}
                 </Menu>
               </>
             )}

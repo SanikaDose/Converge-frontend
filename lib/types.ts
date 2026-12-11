@@ -367,6 +367,10 @@ export interface ProjectMeta {
   weekOff: WeekDay[];
   /** Standard Project Charter — present for Solution projects, null for Products / pre-feature rows. */
   charter?: ProjectCharter | null;
+  /** Gitea repositories for this project ({name, url}), computed from the code +
+   *  disciplines on the backend. Empty when the project has no code or Gitea
+   *  isn't configured. */
+  repos?: { name: string; url: string }[];
 }
 
 export interface ProjectDetailData {

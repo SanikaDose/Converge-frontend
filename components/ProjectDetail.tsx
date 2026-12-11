@@ -12,8 +12,13 @@ import CircularProgress from "@mui/material/CircularProgress";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Chip from "@mui/material/Chip";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
+import ListItemIcon from "@mui/material/ListItemIcon";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import SettingsIcon from "@mui/icons-material/Settings";
+import SourceOutlinedIcon from "@mui/icons-material/SourceOutlined";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
 import GridViewIcon from "@mui/icons-material/GridView";
@@ -76,6 +81,7 @@ export function ProjectDetail({ projectId, actor, onBack, initialTaskId = null }
   const [showWarranty, setShowWarranty] = useState(false);
   const [savingWarranty, setSavingWarranty] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
+  const [repoAnchor, setRepoAnchor] = useState<HTMLElement | null>(null);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [historyTask, setHistoryTask] = useState<Task | null>(null);
   const [addTaskPhaseId, setAddTaskPhaseId] = useState<string | null>(null);
@@ -458,6 +464,46 @@ export function ProjectDetail({ projectId, actor, onBack, initialTaskId = null }
                   />
                 </span>
               </Tooltip>
+            )}
+            {/* Gitea repositories for this project — opens a menu of links that
+                redirect to each repo in Gitea. Hidden when the project has no
+                code / Gitea isn't configured (no repos to show). */}
+            {detail.meta.repos && detail.meta.repos.length > 0 && (
+              <>
+                <Tooltip title="Gitea repositories">
+                  <Chip
+                    icon={<SourceOutlinedIcon />}
+                    label={`Repos (${detail.meta.repos.length})`}
+                    size="small"
+                    variant="outlined"
+                    onClick={(e) => setRepoAnchor(e.currentTarget)}
+                    sx={{ fontWeight: 600, cursor: "pointer" }}
+                  />
+                </Tooltip>
+                <Menu
+                  anchorEl={repoAnchor}
+                  open={!!repoAnchor}
+                  onClose={() => setRepoAnchor(null)}
+                  anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                  transformOrigin={{ vertical: "top", horizontal: "right" }}
+                >
+                  {detail.meta.repos.map((r) => (
+                    <MenuItem
+                      key={r.name}
+                      component="a"
+                      href={r.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setRepoAnchor(null)}
+                      sx={{ gap: 1 }}
+                    >
+                      <ListItemIcon sx={{ minWidth: "auto !important" }}><SourceOutlinedIcon fontSize="small" /></ListItemIcon>
+                      {r.name}
+                      <OpenInNewIcon fontSize="small" sx={{ ml: "auto", opacity: 0.5 }} />
+                    </MenuItem>
+                  ))}
+                </Menu>
+              </>
             )}
             {/* Settings opens for everyone (the form itself gates editing);
                 delete is disabled for a read-only User. */}

@@ -28,6 +28,8 @@ export const apiRoutes = {
     dashboard: 'dashboard',
     create: '',
     getById: (id: string) => id,
+    // Live Gitea existence check for a project's repos.
+    repoStatus: (id: string) => `${id}/repos`,
     updateById: (id: string) => id,
     deleteById: (id: string) => id,
   },

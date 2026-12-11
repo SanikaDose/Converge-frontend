@@ -19,6 +19,8 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import SettingsIcon from "@mui/icons-material/Settings";
 import SourceOutlinedIcon from "@mui/icons-material/SourceOutlined";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutlineOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
 import GridViewIcon from "@mui/icons-material/GridView";
@@ -45,7 +47,7 @@ import { DeleteProjectDialog } from "./DeleteProjectDialog";
 import { WarrantyDialog } from "./WarrantyDialog";
 import { EmployeeAvatar, KanbanStatusFilter, defaultKanbanVisible } from "./common";
 
-import { useGetProjectQuery, useUpdateProjectMutation } from "@/store/api/projectsApi";
+import { useGetProjectQuery, useGetProjectReposQuery, useUpdateProjectMutation } from "@/store/api/projectsApi";
 import {
   ensureProjectShape, phaseSummaries, summarize, computePlanned,
   approveScheduleChange, rejectScheduleChange, computeAchievement, requestScheduleChange, fieldLabel,
@@ -82,6 +84,8 @@ export function ProjectDetail({ projectId, actor, onBack, initialTaskId = null }
   const [savingWarranty, setSavingWarranty] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [repoAnchor, setRepoAnchor] = useState<HTMLElement | null>(null);
+  // Live Gitea existence status, fetched only once the Repos menu is opened.
+  const { data: repoStatus, isFetching: repoStatusLoading } = useGetProjectReposQuery(projectId, { skip: !repoAnchor });
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [historyTask, setHistoryTask] = useState<Task | null>(null);
   const [addTaskPhaseId, setAddTaskPhaseId] = useState<string | null>(null);
@@ -487,21 +491,44 @@ export function ProjectDetail({ projectId, actor, onBack, initialTaskId = null }
                   anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
                   transformOrigin={{ vertical: "top", horizontal: "right" }}
                 >
-                  {detail.meta.repos.map((r) => (
-                    <MenuItem
-                      key={r.name}
-                      component="a"
-                      href={r.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => setRepoAnchor(null)}
-                      sx={{ gap: 1 }}
-                    >
-                      <ListItemIcon sx={{ minWidth: "auto !important" }}><SourceOutlinedIcon fontSize="small" /></ListItemIcon>
-                      {r.name}
-                      <OpenInNewIcon fontSize="small" sx={{ ml: "auto", opacity: 0.5 }} />
+                  {repoStatusLoading && (
+                    <MenuItem disabled sx={{ gap: 1, opacity: "1 !important" }}>
+                      <CircularProgress size={14} />
+                      <Typography variant="body2" color="text.secondary">Checking Gitea…</Typography>
                     </MenuItem>
-                  ))}
+                  )}
+                  {detail.meta.repos.map((r) => {
+                    const st = repoStatus?.find((s) => s.name === r.name);
+                    const exists = st?.exists;
+                    const statusIcon = exists === true
+                      ? <CheckCircleIcon color="success" fontSize="small" />
+                      : exists === false
+                        ? <ErrorOutlineIcon color="warning" fontSize="small" />
+                        : <SourceOutlinedIcon fontSize="small" sx={{ opacity: 0.7 }} />;
+                    const statusText = exists === true ? "In Gitea" : exists === false ? "Not created in Gitea" : st ? "Status unknown" : "";
+                    return (
+                      <MenuItem
+                        key={r.name}
+                        component="a"
+                        href={r.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setRepoAnchor(null)}
+                        sx={{ gap: 1 }}
+                      >
+                        <ListItemIcon sx={{ minWidth: "auto !important" }}>{statusIcon}</ListItemIcon>
+                        <Box sx={{ display: "flex", flexDirection: "column", mr: 3 }}>
+                          <Typography variant="body2">{r.name}</Typography>
+                          {statusText && (
+                            <Typography variant="caption" sx={{ color: exists === true ? "success.main" : exists === false ? "warning.main" : "text.secondary" }}>
+                              {statusText}
+                            </Typography>
+                          )}
+                        </Box>
+                        <OpenInNewIcon fontSize="small" sx={{ ml: "auto", opacity: 0.5 }} />
+                      </MenuItem>
+                    );
+                  })}
                 </Menu>
               </>
             )}

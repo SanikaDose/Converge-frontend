@@ -437,6 +437,14 @@ export interface GitReposResult {
   message: string;
 }
 
+/** A project repo plus whether it currently exists in Gitea (null = couldn't
+ *  determine, e.g. Gitea unreachable). Returned by GET /projects/:id/repos. */
+export interface GitRepoStatus {
+  name: string;
+  url: string;
+  exists: boolean | null;
+}
+
 /** Window event carrying a GitReposResult from a create call to the AppShell
  *  Snackbar — AppShell stays mounted across the post-create redirect, so the
  *  notice survives navigation to the new project page. */

@@ -1,7 +1,7 @@
 import { baseApi } from './baseApi';
 import { apiRoutes, routePath } from '@/constants/apiRoutes';
 import type {
-  Achievement, ChecklistItem, CreateProjectInput, GitReposResult, Priority, ProjectDetailData, ProjectIndexRow,
+  Achievement, ChecklistItem, CreateProjectInput, GitRepoStatus, GitReposResult, Priority, ProjectDetailData, ProjectIndexRow,
   ProjectType, ProjectWithLiveStats, TaskStatus, UpdateProjectPatch, WeekDay,
 } from '@/lib/types';
 
@@ -94,6 +94,14 @@ export const projectsApi = baseApi.injectEndpoints({
       providesTags: (_result, _error, id) => [{ type: 'Project' as const, id }],
     }),
 
+    // Live Gitea existence check for a project's repos — fetched lazily when the
+    // user opens the Repos menu (so the project page itself never waits on Gitea).
+    getProjectRepos: builder.query<GitRepoStatus[], string>({
+      query: (id) => routePath(apiRoutes.projects.root, apiRoutes.projects.repoStatus(id)),
+      // Re-check Gitea after the project is edited (e.g. its code changed).
+      providesTags: (_result, _error, id) => [{ type: 'Project' as const, id }],
+    }),
+
     /**
      * Everything the Kanban board needs (index + per-project details) from one
      * bulk endpoint, replacing the old fetch-index-then-one-request-per-project
@@ -137,6 +145,7 @@ export const {
   useLazyGetProjectsQuery,
   useGetDashboardQuery,
   useGetProjectQuery,
+  useGetProjectReposQuery,
   useLazyGetProjectQuery,
   useGetProjectsWithDetailsQuery,
   useCreateProjectMutation,
